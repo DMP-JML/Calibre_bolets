@@ -1,0 +1,50 @@
+CALIBRE DE BOLETS - versió independent (sense Claude)
+=====================================================
+
+Què és
+------
+La mateixa eina que a Claude, però en una carpeta que pots posar a qualsevol
+web. No necessita compte de Claude ni Internet un cop carregada: la foto i
+tots els càlculs es fan al mòbil. Els resultats del lot es guarden només en
+aquell mòbil (navegador); l'informe PDF o imatge es desa a Descàrregues.
+
+Important: s'ha d'obrir des d'una adreça web (https://...). Obrir index.html
+amb doble clic des del mòbil o l'ordinador NO funciona.
+
+Opció A - GitHub Pages (gratuït)
+--------------------------------
+1. Crea un compte a github.com i un repositori nou (pot ser privat amb pla
+   de pagament; si és gratuït, ha de ser públic).
+2. Descomprimeix el zip. "Add file" > "Upload files" i arrossega-hi els
+   fitxers de la carpeta (no el zip ni la carpeta, els fitxers de dins).
+   Cap fitxer passa de 15 MB (el límit de la web de GitHub és 25 MB). Si la
+   pujada falla, fes-ho en dues tandes: primer els model_*.bin i després la
+   resta. Confirma cada tanda amb "Commit changes".
+3. Settings > Pages > Source: "Deploy from a branch", branch "main", carpeta
+   "/ (root)". Desa.
+4. En un o dos minuts tindràs l'adreça: https://<usuari>.github.io/<repositori>/
+
+Opció B - Netlify Drop (gratuït, el més ràpid)
+----------------------------------------------
+1. Ves a https://app.netlify.com/drop
+2. Arrossega-hi aquesta carpeta sencera. Et dona una adreça https al moment.
+   (Crea un compte si vols que l'adreça no caduqui.)
+
+Opció C - servidor de l'empresa
+-------------------------------
+Copia la carpeta a qualsevol servidor web amb HTTPS (Apache, Nginx, IIS...).
+No cal res més: són fitxers estàtics.
+
+Instal·lar-la al mòbil
+----------------------
+Obre l'adreça amb Chrome (Android) o Safari (iPhone) i tria "Afegeix a la
+pantalla d'inici" / "Instal·la l'aplicació". El primer cop baixa el model
+(uns 48 MB); després funciona sense connexió.
+
+Notes
+-----
+- Les dades d'un lot es guarden al navegador d'aquell mòbil. Si esborres les
+  dades del navegador, es perden (l'informe exportat no).
+- Si poses l'adreça pública, qualsevol que la tingui la pot fer servir; no hi
+  ha cap dada teva a dins.
+- Per actualitzar l'eina, substitueix els fitxers al web.

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibre de bolets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#15130f);--panel:light-dark(#ffffff,#211d18);--ink:light-dark(#1d1a16,#f1ece4);--mute:light-dark(#6b6259,#a89d90);--line:light-dark(#e2dbd1,#3a332b);--crate:#1c1d20;--cap:#b8875c;--blue:#1e7fe0;--bad:#d23b2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,6vw,40px)}
+h2{font-size:20px;margin-bottom:10px}
+header{background:var(--crate);color:#f1ece4;padding:18px 16px 16px}
+header .in,main{max-width:1240px;margin:0 auto}
+header p{margin:6px 0 0;color:#c8bfb3;max-width:62ch}
+main{padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}#side{position:sticky;top:12px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.file{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,.file:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+button:disabled{opacity:.5;cursor:default}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#stage{position:relative;background:var(--crate);border-radius:12px;overflow:hidden;min-height:240px;display:grid;place-items:center;touch-action:pan-y}
+#stage canvas{width:100%;height:auto;display:block}
+.tools{margin:10px 0 8px}
+#stage.fit canvas{width:auto;max-width:100%;max-height:calc(100svh - 76px);margin:0 auto}
+#stage.fit{outline:3px solid var(--blue)}
+#empty{color:#c8bfb3;text-align:center;padding:48px 16px}
+#empty b{display:block;font:700 22px "Inter Tight",sans-serif;color:#f1ece4;margin-bottom:6px}
+#status{font-size:14px;color:var(--mute);min-height:21px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.big{font:700 clamp(26px,5vw,34px)/1.1 "Inter Tight",sans-serif;letter-spacing:-.01em}
+.big small{font:500 15px Inter,sans-serif;color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 4px;text-align:center}
+.kv div{background:var(--bg);border-radius:8px;padding:6px 2px}
+.kv b{display:block;font:700 20px "Inter Tight",sans-serif}
+.kv span{font-size:13px;color:var(--mute)}
+#hist{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:14px;border-bottom:1px solid var(--line)}
+#hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--mute)}
+#hist i{display:block;width:100%;background:var(--cap);border-radius:4px 4px 0 0}
+#histx{display:flex;gap:3px;font-size:13px;color:var(--mute)}
+#histx span{flex:1;text-align:center}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+#list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#list button{min-height:36px;padding:0 10px;font-size:14px}
+#list button.off{text-decoration:line-through;color:var(--mute)}
+select,input{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1}
+#lotform{display:grid;gap:10px;margin-top:12px}@media(min-width:700px){#lotform{grid-template-columns:repeat(3,minmax(0,1fr))}}#lothead{grid-column:1/-1}.resume{margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#fdf0e1,#3a2a12);color:light-dark(#8a4b00,#f2c27a)}.resume p{margin:0 0 8px;font-weight:500}#lotform label,.inline{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.inline{margin-top:10px}.inline input{max-width:120px}
+.rep{margin:10px 0 0;padding:10px 12px;border-radius:8px;font-size:15px;font-weight:500}.rep:empty{display:none}
+.rep.ok{background:light-dark(#e5f4e8,#16301d);color:light-dark(#1d6b33,#8fd8a2)}.rep.warn{background:light-dark(#fdf0e1,#3a2a12);color:light-dark(#8a4b00,#f2c27a)}
+.boxes{margin-top:12px}.boxes thead td{color:var(--mute);font-size:13px}.boxes td:nth-child(2),.boxes td:nth-child(3){text-align:right}
+button.mini{min-height:36px;padding:0 10px;font-size:14px}.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.confirm{margin-top:10px;padding:12px;border:1px solid var(--bad);border-radius:10px}.confirm p{margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14px}td{padding:4px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:600}
+#thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+#thumbs button{flex:0 0 auto;flex-direction:column;gap:2px;padding:4px;min-height:0;font:500 13px Inter,sans-serif}
+#thumbs img{width:72px;height:72px;object-fit:cover;border-radius:6px;display:block}
+#thumbs button[aria-current=true]{border:2px solid var(--blue)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1c1d20">
+<script>window.CALIBRE_STANDALONE = true; window.JSPDF_SRC = 'jspdf.umd.min.js';
+window.MODEL_PARTS = ['model_0.bin', 'model_1.bin', 'model_2.bin', 'model_3.bin', 'model_4.bin', 'model_5.bin']; window.MODEL_BYTES = 47637602;
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</head>
+<body>
+<header><div class="in">
+<h1>Calibre de bolets</h1>
+<p>Tria el producte, omple el lot i puja les fotos (una per caixa) amb el regle blau sobre els bolets. Cada foto se suma al lot; toca un bolet per descartar-lo o recuperar-lo.</p>
+</div></header>
+<main>
+<div class="card" id="lothead">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Lot</h2><button id="newlot">Nou lot</button></div>
+  <div id="resume" class="resume" hidden role="alert"><p id="resumetxt"></p><div class="row"><button id="resumeyes" class="primary">Continuar-lo</button><button id="resumeno">Començar-ne un de nou</button></div></div>
+  <div id="confirm" class="confirm" hidden><p>Començar un lot nou? Es treuen les fotos de la pantalla; el lot actual queda desat.</p><div class="row"><button id="dodel" class="primary">Sí, lot nou</button><button id="cancel">No</button></div></div>
+  <div id="lotform">
+    <label>Producte<select id="f_prod"><option value="">Tria el producte…</option><option>Xampinyó marró</option><option>Xampinyó blanc</option><option>Xiitake</option></select></label>
+    <label>Lot<input id="f_lot" autocomplete="off"></label>
+    <label>Proveïdor<input id="f_prov" autocomplete="off"></label>
+  </div>
+</div>
+<section>
+  <div class="row" style="margin-bottom:10px">
+    <label class="file primary">Fer foto<input id="cam" type="file" accept="image/*" capture="environment"></label>
+    <label class="file">Triar de la galeria<input id="file" type="file" accept="image/*" multiple></label>
+  </div>
+  <div id="queue" hidden><p class="note" id="queueinfo" style="margin:0 0 6px"></p><div id="thumbs"></div></div>
+  <div id="status" role="status">Carregant el model de detecció…</div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="row tools" id="tools">
+    <button id="zone" aria-pressed="false" disabled>Marcar la caixa</button>
+    <button id="reset" disabled>Recuperar tots</button>
+    <button id="drop" disabled>Treure aquesta foto</button>
+  </div>
+  <p class="note" id="zonehelp" hidden style="margin:0 0 8px">Dibuixa la caixa i ajusta-la per les vores. <button id="zonedone" class="primary mini">Fet</button></p>
+  <div id="stage"><div id="empty"><b>Cap foto encara</b>La foto no surt del mòbil: tot el càlcul es fa aquí.</div><canvas id="cv" hidden></canvas></div>
+</section>
+<aside id="side">
+  <div class="card" id="lotcard">
+    <h2>Resultat del lot</h2>
+    <div class="big" id="lotsum">—</div>
+    <div class="kv" id="kv"></div>
+    <div id="hist"></div><div id="histx"></div>
+    <p class="note">Totes les fotos del lot. Diàmetre màxim del barret (mm); freqüència = nombre de bolets.</p>
+    <p class="rep" id="lotrep"></p>
+    <label class="inline">Precisió desitjada de la mitjana (± mm; P10 i P90, el doble)<input id="target" type="number" min="0.3" max="5" step="0.1" value="1"></label>
+    <table class="boxes"><thead><tr><td>Caixa</td><td>Bolets</td><td>Mitjana</td><td></td></tr></thead><tbody id="boxes"></tbody></table>
+    <div class="row" style="margin-top:12px"><button id="share" class="primary" disabled hidden>Compartir informe</button><button id="exppdf" disabled>Informe PDF</button><button id="exppng" disabled>Informe imatge</button><button id="copylot" disabled>Copiar dades</button></div>
+    <p class="note" id="lotmsg" role="status"></p>
+    <p class="note" id="where"></p>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Aquesta foto</h2>
+    <div class="big" id="summary" style="font-size:24px">—</div>
+    <div id="list"><span class="note" style="margin:0">Encara no n'hi ha.</span></div>
+    <div class="row" style="margin-top:12px"><button id="copy" disabled>Copiar resultats</button><span id="copied" class="note" style="margin:0"></span></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Referència</h2>
+    <table id="ref"><tr><td>Regle</td><td>38 × 306 mm</td></tr></table>
+    <p class="note">Error esperat: uns ±3 mm per bolet; la mitjana de la caixa, ±1–2 mm. Descarta els barrets tapats, inclinats o que agafen un tros del veí.</p>
+  </div>
+</aside>
+</main>
+<script src="ort.wasm.min.js"></script>
+<script src="analysis.js"></script>
+<script src="app.js"></script>
+<script src="lots.js"></script>
+</body>
+</html>
