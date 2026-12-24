@@ -5,12 +5,55 @@
   const RAW = !!window.MODEL_PARTS;
   const MODEL = window.MODEL_PARTS || ['model.b64.1.txt', 'model.b64.2.txt', 'model.b64.3.txt'];
   const MODEL_SIZE = window.MODEL_BYTES || 63516804; // mida total dels trossos
+  const CLS_COL = { in: '#2fd65f', din: '#b4f5c4', dout: '#ffb0a8', out: '#ff3b30' };
+  const CLS_REP = { in: '#2fd65f', din: '#2fd65f', dout: '#ff3b30', out: '#ff3b30' }; // informe: dos colors
   const COLORS = ['#ff8a30', '#00c8ff', '#7be15a', '#ff50c8', '#ffe600', '#3c78ff', '#ff4646', '#3cffbe', '#b45aff', '#ffffff'];
   const MAXSIDE = 2000;
 
   let session = null, img = null, res = null, off = new Set(), zone = null, zoneMode = false, drag = null;
   // Cua de fotos: cada una guarda el seu estat (resultat, descartats, zona, afegida)
   const photos = []; let cur = -1, busy = false, product = '';
+
+  // ---------- fotos desades al dispositiu (IndexedDB), només les del lot obert ----------
+  const PDB = (() => {
+    let dbp = null;
+    const db = () => (dbp ||= new Promise((ok, ko) => {
+      const r = indexedDB.open('calibre-fotos', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('fotos', { keyPath: 'id' });
+      r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+    }));
+    const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, ko) => { const t = d.transaction('fotos', mode), s = t.objectStore('fotos'), out = fn(s); t.oncomplete = () => ok(out && out.result); t.onerror = () => ko(t.error); }); };
+    return {
+      put: (rec) => tx('readwrite', (s) => s.put(rec)).catch(() => {}),
+      patch: async (id, f) => { try { const d = await db(); const t = d.transaction('fotos', 'readwrite'), s = t.objectStore('fotos'), g = s.get(id); g.onsuccess = () => { if (g.result) s.put({ ...g.result, ...f }); }; } catch (e) { /* res */ } },
+      del: (id) => tx('readwrite', (s) => s.delete(id)).catch(() => {}),
+      all: () => tx('readonly', (s) => s.getAll()).catch(() => []),
+      keepOnly: async (lotId) => { for (const r of await PDB.all()) if (r.lot !== lotId) await PDB.del(r.id); },
+    };
+  })();
+  const lotId = () => window.CalibreLots?.lotId?.() || '';
+  const lean = (res) => ({ ruler: (({ ends, byLen, byWid, persp, valid, total }) => ({ ends, byLen, byWid, persp, valid, total }))(res.ruler), items: res.items.map((it) => ({ n: it.n, mm: it.mm, el: it.el })), mode: res.mode });
+  function storePhoto(p) {
+    if (p.state !== 'done' || !p.res || !p.res.items.length) return;
+    const lid = lotId(); if (!lid) return;
+    p.canvas.toBlob((blob) => blob && PDB.put({ id: p.id, lot: lid, ts: Date.now(), name: p.name, thumb: p.thumb, msg: p.msg, blob, res: lean(p.res), off: [...p.off], zone: p.zone, product }), 'image/jpeg', 0.85);
+  }
+  async function restorePhotos(lid) {
+    for (const p of photos) PDB.patch(p.id, { lot: lid }); // fotos fetes abans de recuperar el lot
+    const recs = (await PDB.all()).filter((r) => r.lot === lid && r.product === product).sort((a, b) => a.ts - b.ts);
+    let n = 0;
+    for (const r of recs) {
+      if (photos.some((p) => p.id === r.id)) continue;
+      try {
+        const bmp = await createImageBitmap(r.blob), c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+        const g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
+        photos.push({ id: r.id, canvas: c, data: g.getImageData(0, 0, c.width, c.height), name: r.name, thumb: r.thumb, state: 'done', res: r.res, off: new Set(r.off), zone: r.zone, msg: r.msg });
+        n++;
+      } catch (e) { /* foto il·legible: la saltem */ }
+    }
+    if (n) { renderQueue(); if (cur < 0) select(0); }
+    return n;
+  }
 
   const status = (t) => { $('status').textContent = t; };
   const prog = (f) => { $('prog').style.width = Math.round(f * 100) + '%'; };
@@ -50,11 +93,17 @@
     try {
       ort.env.wasm.wasmPaths = new URL('./', location.href).href;
       ort.env.wasm.numThreads = 1;
+      // Versió independent: el motor (.wasm) també ve en trossos petits per poder-lo pujar a GitHub per la web
+      if (window.WASM_PARTS) {
+        const bufs = await Promise.all(window.WASM_PARTS.map(async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('No puc baixar ' + u); return new Uint8Array(await r.arrayBuffer()); }));
+        const w = new Uint8Array(bufs.reduce((a, b) => a + b.length, 0)); let o = 0; for (const b of bufs) { w.set(b, o); o += b.length; }
+        ort.env.wasm.wasmBinary = w.buffer;
+      }
       const bytes = await fetchModel();
       status('Preparant el model…');
       try { ort.env.wasm.proxy = true; session = await ort.InferenceSession.create(bytes); }
       catch (e) { ort.env.wasm.proxy = false; session = await ort.InferenceSession.create(bytes); }
-      prog(1); status('A punt. Fes una foto o tria-les de la galeria.');
+      prog(1); status(cur >= 0 ? photoStatus(photos[cur]) : 'A punt. Fes una foto o tria-les de la galeria.');
       pump();
     } catch (e) { status('Error carregant el model: ' + e.message); }
   }
@@ -94,7 +143,7 @@
   $('file').addEventListener('change', onFiles);
   $('cam').addEventListener('change', onFiles);
 
-  function save() { if (cur >= 0) { Object.assign(photos[cur], { off, zone }); sync(photos[cur]); } }
+  function save() { if (cur >= 0) { Object.assign(photos[cur], { off, zone }); sync(photos[cur]); PDB.patch(photos[cur].id, { off: [...off], zone }); } }
   // Envia al lot els diàmetres que compten d'aquesta foto
   function sync(p) {
     if (p.state !== 'done' || !p.res) return;
@@ -102,7 +151,7 @@
     window.CalibreLots?.setBox(p.id, p.name, p.res.items.filter((it) => !p.off.has(it.n) && inz(it)).map((it) => it.mm));
   }
   function dropAt(i) {
-    const [p] = photos.splice(i, 1); window.CalibreLots?.removeBox(p.id);
+    const [p] = photos.splice(i, 1); window.CalibreLots?.removeBox(p.id); PDB.del(p.id);
     if (cur === i) { cur = -1; if (photos.length) select(Math.min(i, photos.length - 1)); else showEmpty(); }
     else { if (cur > i) cur--; renderQueue(); }
   }
@@ -136,7 +185,7 @@
         p.state = 'done'; p.msg = p.res.items.length ? `Fet en ${k} s. Toca un bolet per descartar-lo o recuperar-lo.` : 'No he trobat cap barret ben visible.';
       } catch (e) { p.state = 'err'; p.msg = e.message; }
       if (!photos.includes(p)) continue;
-      sync(p);
+      sync(p); storePhoto(p);
       if (photos[cur] === p) select(cur); else renderQueue();
     }
     busy = false;
@@ -183,7 +232,8 @@
     g.strokeStyle = '#1e7fe0'; g.lineWidth = lw * 1.5; g.beginPath(); g.moveTo(...R.ends[0]); g.lineTo(...R.ends[1]); g.stroke();
     g.font = `700 ${Math.round(W / 32)}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const it of res.items) {
-      const e = it.el, out = off.has(it.n) || !inZ(it), col = out ? 'rgba(200,200,200,.75)' : COLORS[(it.n - 1) % COLORS.length];
+      const e = it.el, out = off.has(it.n) || !inZ(it), cls = C.classify(it.mm, C.PRODUCTS[product]?.spec);
+      const col = out ? 'rgba(200,200,200,.75)' : cls ? (p.report ? CLS_REP : CLS_COL)[cls] : COLORS[(it.n - 1) % COLORS.length];
       if (out && !handles && p.report) continue;
       g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(out ? [lw * 3, lw * 2] : []);
       g.beginPath(); g.ellipse(e.cx, e.cy, e.maj / 2, e.min / 2, e.ang, 0, 2 * Math.PI); g.stroke();
@@ -215,11 +265,11 @@
   function setProduct(pr) {
     if (pr === product) return;
     product = pr;
-    for (const p of photos) { p.state = 'wait'; p.res = null; p.off = new Set(); window.CalibreLots?.removeBox(p.id); }
+    for (const p of photos) { p.state = 'wait'; p.res = null; p.off = new Set(); window.CalibreLots?.removeBox(p.id); PDB.del(p.id); }
     if (cur >= 0) select(cur); else renderQueue();
     pump();
   }
-  window.CalibreApp = { annotated, hasPhoto: (id) => photos.some((p) => p.id === id && p.res), setProduct, clear: () => { photos.length = 0; cur = -1; showEmpty(); }, drop: (id) => { const i = photos.findIndex((p) => p.id === id); if (i >= 0) dropAt(i); } };
+  window.CalibreApp = { annotated, hasPhoto: (id) => photos.some((p) => p.id === id && p.res), setProduct, restorePhotos, forgetPhotos: (lid) => PDB.keepOnly(lid), clear: () => { photos.length = 0; cur = -1; showEmpty(); }, drop: (id) => { const i = photos.findIndex((p) => p.id === id); if (i >= 0) dropAt(i); } };
   function render() {
     const a = active(), st = C.stats(a.map((x) => x.mm));
     $('summary').innerHTML = st ? `(${fmt(st.min)}) ${fmt(st.p10)} – ${fmt(st.mean)} – ${fmt(st.p90)} (${fmt(st.max)}) <small>mm · ${st.n} bolets</small>` : '—';

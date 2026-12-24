@@ -45,7 +45,7 @@ button:disabled{opacity:.5;cursor:default}
 .kv span{font-size:13px;color:var(--mute)}
 #hist{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:14px;border-bottom:1px solid var(--line)}
 #hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;color:var(--mute)}
-#hist i{display:block;width:100%;background:var(--cap);border-radius:4px 4px 0 0}
+#hist .stk{display:flex;flex-direction:column;width:100%;gap:1px;border-radius:4px 4px 0 0;overflow:hidden}#hist i{display:block;width:100%;min-height:2px;background:var(--cap)}#hist i.in{background:#2e9e55}#hist i.doubt{background:#e0b400}
 #histx{display:flex;gap:3px;font-size:13px;color:var(--mute)}
 #histx span{flex:1;text-align:center}
 .note{font-size:14px;color:var(--mute);margin:8px 0 0}
@@ -53,11 +53,13 @@ button:disabled{opacity:.5;cursor:default}
 #list button{min-height:36px;padding:0 10px;font-size:14px}
 #list button.off{text-decoration:line-through;color:var(--mute)}
 select,input{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1}
-#lotform{display:grid;gap:10px;margin-top:12px}@media(min-width:700px){#lotform{grid-template-columns:repeat(3,minmax(0,1fr))}}#lothead{grid-column:1/-1}.resume{margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#fdf0e1,#3a2a12);color:light-dark(#8a4b00,#f2c27a)}.resume p{margin:0 0 8px;font-weight:500}#lotform label,.inline{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#lotform{display:grid;gap:10px;margin-top:12px}@media(min-width:700px){#lotform{grid-template-columns:repeat(4,minmax(0,1fr))}}#lothead{grid-column:1/-1}.resume{margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#fdf0e1,#3a2a12);color:light-dark(#8a4b00,#f2c27a)}.resume p{margin:0 0 8px;font-weight:500}#lotform label,.inline{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .inline{margin-top:10px}.inline input{max-width:120px}
 .rep{margin:10px 0 0;padding:10px 12px;border-radius:8px;font-size:15px;font-weight:500}.rep:empty{display:none}
+.verdict{margin:0 0 12px;padding:12px 14px;border-radius:10px;font-size:16px;font-weight:600}.verdict:empty{display:none}.vhead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.vlab{font:700 22px "Inter Tight",sans-serif}.vdb{color:light-dark(#7a5a00,#f2d27a)}.verdict.neutral{background:var(--bg);color:var(--ink)}.vbar .lg{background:#a8dfb7}.vbar .lr{background:#f2b3aa}.vin{color:light-dark(#1d6b33,#8fd8a2)}.vout{color:light-dark(#a1261b,#f4a59c)}.vbar{position:relative;display:flex;height:16px;border-radius:8px;overflow:visible;margin:12px 0 22px;background:var(--line)}.vbar i{display:block;height:100%}.vseg{display:flex;width:100%;height:100%;border-radius:8px;overflow:hidden}.vbar .g{background:#2e9e55}.vbar .r{background:#d04a3a}.vth{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed light-dark(#1d1a16,#efefef)}.vth b{position:absolute;top:24px;right:-10px;white-space:nowrap;text-align:right;font:500 12px Inter,sans-serif;color:var(--mute)}.vdet{margin:0;font-size:14px;font-weight:500;color:var(--ink)}.verdict.ok{background:light-dark(#e5f4e8,#16301d);color:light-dark(#1d6b33,#8fd8a2)}.verdict.warn{background:light-dark(#fdf0e1,#3a2a12);color:light-dark(#8a4b00,#f2c27a)}.verdict.bad{background:light-dark(#fbe4e1,#3a1714);color:light-dark(#a1261b,#f4a59c)}.verdict.none{background:var(--bg);color:var(--mute);font-weight:500}
+#hist i.out{background:#d04a3a}.vb.doubt{color:light-dark(#7a5a00,#f2d27a)}.vb.out{color:light-dark(#a1261b,#f4a59c)}
 .rep.ok{background:light-dark(#e5f4e8,#16301d);color:light-dark(#1d6b33,#8fd8a2)}.rep.warn{background:light-dark(#fdf0e1,#3a2a12);color:light-dark(#8a4b00,#f2c27a)}
-.boxes{margin-top:12px}.boxes thead td{color:var(--mute);font-size:13px}.boxes td:nth-child(2),.boxes td:nth-child(3){text-align:right}
+.boxes{margin-top:12px}.boxes thead td{color:var(--mute);font-size:13px}.boxes td:nth-child(2),.boxes td:nth-child(3),.boxes td:nth-child(4){text-align:right}.boxes td:nth-child(n+2){white-space:nowrap;padding-left:8px}
 button.mini{min-height:36px;padding:0 10px;font-size:14px}.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .confirm{margin-top:10px;padding:12px;border:1px solid var(--bad);border-radius:10px}.confirm p{margin:0 0 8px}
 table{border-collapse:collapse;width:100%;font-size:14px}td{padding:4px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:600}
@@ -86,9 +88,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListe
   <div id="resume" class="resume" hidden role="alert"><p id="resumetxt"></p><div class="row"><button id="resumeyes" class="primary">Continuar-lo</button><button id="resumeno">Començar-ne un de nou</button></div></div>
   <div id="confirm" class="confirm" hidden><p>Començar un lot nou? Es treuen les fotos de la pantalla; el lot actual queda desat.</p><div class="row"><button id="dodel" class="primary">Sí, lot nou</button><button id="cancel">No</button></div></div>
   <div id="lotform">
-    <label>Producte<select id="f_prod"><option value="">Tria el producte…</option><option>Xampinyó marró</option><option>Xampinyó blanc</option><option>Xiitake</option></select></label>
-    <label>Lot<input id="f_lot" autocomplete="off"></label>
+    <label>Producte<select id="f_prod"><option value="">Tria el producte…</option><option>Xampinyó granel</option><option>Xampinyó safata gran</option><option>Xampinyó safata petita</option><option>Crimini calibrat</option><option>Portobello granel</option><option>Xiitake</option></select></label>
+    <label>Lot DMP<input id="f_lot" autocomplete="off"></label>
     <label>Proveïdor<input id="f_prov" autocomplete="off"></label>
+    <label>Data d'entrada<input id="f_date" type="date" autocomplete="off"></label>
   </div>
 </div>
 <section>
@@ -110,13 +113,14 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListe
 <aside id="side">
   <div class="card" id="lotcard">
     <h2>Resultat del lot</h2>
+    <div class="verdict" id="verdict" role="status"></div>
     <div class="big" id="lotsum">—</div>
-    <div class="kv" id="kv"></div>
     <div id="hist"></div><div id="histx"></div>
     <p class="note">Totes les fotos del lot. Diàmetre màxim del barret (mm); freqüència = nombre de bolets.</p>
     <p class="rep" id="lotrep"></p>
-    <label class="inline">Precisió desitjada de la mitjana (± mm; P10 i P90, el doble)<input id="target" type="number" min="0.3" max="5" step="0.1" value="1"></label>
-    <table class="boxes"><thead><tr><td>Caixa</td><td>Bolets</td><td>Mitjana</td><td></td></tr></thead><tbody id="boxes"></tbody></table>
+    <label class="inline">Precisió desitjada de la mitjana (± mm; P10 i P90, el doble)<input id="target" autocomplete="off" type="number" min="0.3" max="5" step="0.1" value="3"></label>
+    <table class="boxes"><thead><tr><td>Caixa</td><td>Bolets</td><td>Mitjana</td><td>Fora</td><td></td></tr></thead><tbody id="boxes"></tbody></table>
+    <label class="inline">Idioma de l'informe<select id="replang" style="max-width:200px"><option value="ca">Català</option><option value="es">Castellano</option><option value="en">English</option></select></label>
     <div class="row" style="margin-top:12px"><button id="share" class="primary" disabled hidden>Compartir informe</button><button id="exppdf" disabled>Informe PDF</button><button id="exppng" disabled>Informe imatge</button><button id="copylot" disabled>Copiar dades</button></div>
     <p class="note" id="lotmsg" role="status"></p>
     <p class="note" id="where"></p>

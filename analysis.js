@@ -441,13 +441,17 @@
 
   // img: {width,height,data RGBA}; run: async (Float32Array 1x3xSxS) -> {out0, out1}
   // Paràmetres per producte (la resta, els de CFG)
+  // spec: rang de calibre acceptat (mm). La resta són paràmetres de detecció propis del producte.
   const PRODUCTS = {
-    'Xampinyó marró': {},
-    'Xampinyó blanc': {},
-    'Xiitake': { colour: false, resid: 0.14, minMM: 30 },
+    'Xampinyó granel': { spec: [40, 70] },
+    'Xampinyó safata gran': { spec: [40, 70] },
+    'Xampinyó safata petita': { spec: [30, 50] },
+    'Crimini calibrat': { spec: [42, 55] },
+    'Portobello granel': { spec: [30, 65] },
+    'Xiitake': { spec: [40, 80], colour: false, resid: 0.14, minMM: 30 },
   };
   async function analyse(img, run, log = () => {}, product) {
-    const base = { ...CFG }; Object.assign(CFG, PRODUCTS[product] || {});
+    const base = { ...CFG }; const { spec, ...pcfg } = PRODUCTS[product] || {}; Object.assign(CFG, pcfg);
     try { return await analyse0(img, run, log); } finally { for (const k of Object.keys(CFG)) if (!(k in base)) delete CFG[k]; Object.assign(CFG, base); }
   }
   async function analyse0(img, run, log) {
@@ -462,5 +466,17 @@
     return { ruler, items, nObjs: objs.length, mode: measure.mode, refS: measure.refS };
   }
 
-  root.Calibre = { CFG, PRODUCTS, analyse, findRuler, preprocess, decode, measure, stats, fitEllipse, pct };
+  // Classificació respecte del rang del producte. El calibre s'arrodoneix al mm (com es mostra) i
+  // els bolets a menys de MARGIN mm d'un límit són dubtosos (dins de l'error de l'eina, ~2,5 mm).
+  const MARGIN = 2.5;
+  function classify(d, spec) {
+    if (!spec) return null;
+    const r = Math.round(d), [lo, hi] = spec;
+    // in: segur dins · din: dubtós però mesura dins · dout: dubtós però mesura fora · out: segur fora
+    if (r < lo - MARGIN || r > hi + MARGIN) return 'out';
+    if (r < lo || r > hi) return 'dout';
+    if (r < lo + MARGIN || r > hi - MARGIN) return 'din';
+    return 'in';
+  }
+  root.Calibre = { CFG, PRODUCTS, MARGIN, classify, analyse, findRuler, preprocess, decode, measure, stats, fitEllipse, pct };
 })(typeof self !== 'undefined' ? self : globalThis);

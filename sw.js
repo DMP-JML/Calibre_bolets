@@ -1,5 +1,5 @@
 // Desa l'eina i el model al mòbil perquè funcioni sense connexió.
-const CACHE = 'calibre-bolets-v13';
+const CACHE = 'calibre-bolets-v24';
 const FILES = ['./', 'index.html', 'app.js', 'lots.js', 'analysis.js', 'ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs',
   'ort-wasm-simd-threaded.wasm', 'jspdf.umd.min.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
